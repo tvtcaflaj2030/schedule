@@ -140,6 +140,39 @@
     </footer>
 
     <script>
+        // دالة لتنظيف النصوص وحمايتها من كسر عناصر HTML
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // دالة مساعدة لتحليل حالة تسجيل المقرر بدقة دون خلط "معاد قيده" مع "مطوي قيده"
+        function analyzeCourseStatus(course) {
+            const rawStatus = `${course.status_text || ''} ${course.course_status || ''}`.trim();
+            const isReenrolled = rawStatus.includes('معاد قيده') || rawStatus.includes('تعديل الحرمان') || rawStatus.includes('اعادة قيد') || rawStatus.includes('إعادة قيد');
+            
+            // إزالة عبارات إعادة القيد قبل فحص طي القيد لمنع التطابق الخاطئ لكلمة "قيده"
+            const cleanedForFoldCheck = rawStatus
+                .replace(/مقرر معاد قيده لتعديل الحرمان/g, '')
+                .replace(/معاد قيده/g, '')
+                .replace(/تعديل الحرمان/g, '');
+
+            const isFolded = !isReenrolled && (
+                cleanedForFoldCheck.includes('مطوي') ||
+                cleanedForFoldCheck.includes('طي قيد') ||
+                cleanedForFoldCheck.includes('مطوي قيده') ||
+                cleanedForFoldCheck.includes('انقطاع') ||
+                cleanedForFoldCheck.includes('إنقطاع')
+            );
+
+            return { isReenrolled, isFolded, rawStatus };
+        }
+
         document.getElementById('absence-form').addEventListener('submit', async function(e) {
             e.preventDefault();
             const traineeId = document.getElementById('trainee-id-input').value.trim();
@@ -174,12 +207,22 @@
                     document.getElementById('res-dept').textContent = data.department || 'القسم التدريبي';
                     document.getElementById('courses-count-badge').textContent = `${data.courses.length} مقررات مسجلة`;
 
-                    const hasFoldedEnrollment = data.courses.some(c => {
-                        const st = (c.status_text || '') + ' ' + (c.course_status || '');
-                        return st.includes('مطوي') || st.includes('طي قيد') || st.includes('قيده') || st.includes('انقطاع') || st.includes('إنقطاع');
-                    });
+                    // فحص الحالات الإجمالية للمتدرب
+                    let hasFoldedEnrollment = false;
+                    let hasDangerCourse = false;
+                    let hasReenrolledCourse = false;
 
-                    const hasDangerCourse = data.courses.some(c => c.status_color === 'danger' || c.absence_rate >= 20.0);
+                    data.courses.forEach(c => {
+                        const rate = parseFloat(c.absence_rate) || 0;
+                        const { isReenrolled, isFolded } = analyzeCourseStatus(c);
+                        if (isFolded) hasFoldedEnrollment = true;
+                        if (isReenrolled) hasReenrolledCourse = true;
+                        if (!isReenrolled && (c.status_color === 'danger' || rate >= 20.0)) {
+                            hasDangerCourse = true;
+                        } else if (isReenrolled && rate >= 20.0) {
+                            hasDangerCourse = true;
+                        }
+                    });
 
                     const banner = document.getElementById('res-alert-banner');
                     const overallBadge = document.getElementById('res-overall-badge');
@@ -205,8 +248,9 @@
                         overallBadge.className = "px-4 py-1.5 rounded-xl text-xs font-black bg-amber-100 text-amber-900 border border-amber-200";
                         overallBadge.textContent = "إنذار أول";
                     } else {
+                        const reenrollNote = hasReenrolledCourse ? ' (مع ملاحظة وجود مقرر معاد قيده لتعديل الحرمان، يرجى الحرص على الانضباط)' : '';
                         banner.className = "p-4 rounded-2xl text-xs font-bold leading-relaxed flex items-start sm:items-center gap-3 bg-emerald-50 text-emerald-900 border border-emerald-200";
-                        banner.innerHTML = '<i class="fa-solid fa-circle-check text-lg text-emerald-600 mt-0.5 sm:mt-0"></i><span>وضعك التدريبي ممتاز: جميع نسب غيابك ضمن النطاق الآمن (أقل من 10%). استمر على هذا الانضباط!</span>';
+                        banner.innerHTML = `<i class="fa-solid fa-circle-check text-lg text-emerald-600 mt-0.5 sm:mt-0"></i><span>وضعك التدريبي ممتاز: جميع نسب غيابك ضمن النطاق الآمن (أقل من 10%). استمر على هذا الانضباط!${reenrollNote}</span>`;
                         overallBadge.className = "px-4 py-1.5 rounded-xl text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-200";
                         overallBadge.textContent = "مستمر طبيعي (آمن)";
                     }
@@ -216,9 +260,10 @@
 
                     data.courses.forEach(c => {
                         const rate = parseFloat(c.absence_rate) || 0;
-                        const statusStr = (c.status_text || '') + ' ' + (c.course_status || '');
-                        const isFolded = statusStr.includes('مطوي') || statusStr.includes('طي قيد') || statusStr.includes('قيده') || statusStr.includes('انقطاع') || statusStr.includes('إنقطاع');
-                        const isDanger = c.status_color === 'danger' || rate >= 20.0 || isFolded;
+                        const { isReenrolled, isFolded } = analyzeCourseStatus(c);
+                        
+                        // المقرر المعاد قيده لا يُعد محروماً إلا إذا بلغت نسبته الجديدة 20% فأكثر
+                        const isDanger = isFolded || rate >= 20.0 || (!isReenrolled && c.status_color === 'danger');
 
                         let cardBorder = 'border-slate-200';
                         let badgeClass = 'bg-emerald-100 text-emerald-900 border border-emerald-200';
@@ -234,20 +279,33 @@
                             rateTextColor = 'text-rose-700';
                             remTextColor = 'text-rose-700';
                             statusIcon = isFolded ? 'fa-ban text-rose-600' : 'fa-triangle-exclamation text-rose-600';
-                        } else if (c.status_color === 'warning-high' || rate >= 15.0) {
+                        } else if (rate >= 15.0 || (!isReenrolled && c.status_color === 'warning-high')) {
                             cardBorder = 'border-orange-200';
                             badgeClass = 'bg-orange-100 text-orange-950 border border-orange-200';
                             barColor = 'bg-orange-500';
                             rateTextColor = 'text-orange-700';
                             remTextColor = 'text-orange-800';
                             statusIcon = 'fa-circle-exclamation text-orange-500';
-                        } else if (c.status_color === 'warning-low' || rate >= 10.0) {
+                        } else if (rate >= 10.0 || (!isReenrolled && c.status_color === 'warning-low')) {
                             cardBorder = 'border-amber-200';
                             badgeClass = 'bg-amber-100 text-amber-900 border border-amber-200';
                             barColor = 'bg-amber-400';
                             rateTextColor = 'text-amber-700';
                             remTextColor = 'text-amber-800';
                             statusIcon = 'fa-bell text-amber-500';
+                        }
+
+                        // تخصيص شارة مميزة باللون الأزرق السماوي لحالة "مقرر معاد قيده لتعديل الحرمان" إذا لم يكن في حالة إنذار أو حرمان
+                        let shortBadgeText = (c.status_text || 'مستمر').split('—')[0].trim();
+                        if (isReenrolled) {
+                            shortBadgeText = 'مقرر معاد قيده';
+                            if (!isDanger && rate < 10.0) {
+                                cardBorder = 'border-sky-200 bg-sky-50/15';
+                                badgeClass = 'bg-sky-100 text-sky-900 border border-sky-200';
+                                statusIcon = 'fa-rotate-left text-sky-600';
+                            } else {
+                                statusIcon = 'fa-rotate-left';
+                            }
                         }
 
                         let progressWidth = 0;
@@ -262,39 +320,46 @@
                         if (isDanger) {
                             remDisplay = '0 <small class="text-[10px] font-bold">ساعة</small>';
                         } else if (c.remaining_hours !== null && c.remaining_hours !== undefined) {
-                            remDisplay = `${c.remaining_hours} <small class="text-[10px] font-bold">ساعة</small>`;
+                            remDisplay = `${escapeHtml(c.remaining_hours)} <small class="text-[10px] font-bold">ساعة</small>`;
                         } else if (rate === 0) {
                             remDisplay = 'كامل الرصيد';
                         }
 
-                        // استخراج الحالة المختصرة للشارة بدون تكرار المتبقي داخلها
-                        let shortBadgeText = c.status_text.split('—')[0].trim();
+                        // شريط توضيحي خاص يظهر داخل البطاقة للمقرر المعاد قيده
+                        const reenrolledBannerHtml = isReenrolled ? `
+                            <div class="bg-sky-50 border border-sky-200/80 text-sky-900 px-3 py-2 rounded-xl text-[11px] font-bold flex items-center gap-2">
+                                <i class="fa-solid fa-circle-info text-sky-600 shrink-0"></i>
+                                <span>حالة التسجيل: مقرر معاد قيده لتعديل الحرمان</span>
+                            </div>
+                        ` : '';
 
                         const card = document.createElement('div');
                         card.className = `bg-white p-5 rounded-3xl border ${cardBorder} shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4`;
                         card.innerHTML = `
                             <div class="flex items-start justify-between gap-2">
                                 <div class="space-y-1">
-                                    <h5 class="font-black text-sm text-slate-800 leading-snug">${c.course_name}</h5>
+                                    <h5 class="font-black text-sm text-slate-800 leading-snug">${escapeHtml(c.course_name)}</h5>
                                     <span class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-0.5 rounded-lg">
                                         <i class="fa-solid fa-hashtag text-[10px] text-slate-400"></i>
-                                        شعبة: <strong class="font-mono text-slate-700">${c.section_no || '-'}</strong>
+                                        شعبة: <strong class="font-mono text-slate-700">${escapeHtml(c.section_no || '-')}</strong>
                                     </span>
                                 </div>
-                                <span class="px-3 py-1 rounded-xl text-[11px] font-black shrink-0 flex items-center gap-1.5 ${badgeClass}">
+                                <span class="px-3 py-1 rounded-xl text-[11px] font-black shrink-0 flex items-center gap-1.5 ${badgeClass}" title="${escapeHtml(c.course_status || c.status_text || '')}">
                                     <i class="fa-solid ${statusIcon}"></i>
-                                    <span>${shortBadgeText}</span>
+                                    <span>${escapeHtml(shortBadgeText)}</span>
                                 </span>
                             </div>
+
+                            ${reenrolledBannerHtml}
 
                             <div class="grid grid-cols-3 gap-2 pt-1 text-center">
                                 <div class="bg-slate-50 p-2.5 rounded-2xl border border-slate-100 flex flex-col items-center justify-center">
                                     <span class="text-[10.5px] font-bold text-slate-500">ساعات الغياب</span>
-                                    <span class="text-sm font-black text-slate-800 mt-0.5">${c.absence_hours} <small class="text-[10px] font-bold text-slate-500">ساعة</small></span>
+                                    <span class="text-sm font-black text-slate-800 mt-0.5">${escapeHtml(c.absence_hours)} <small class="text-[10px] font-bold text-slate-500">ساعة</small></span>
                                 </div>
                                 <div class="bg-slate-50 p-2.5 rounded-2xl border border-slate-100 flex flex-col items-center justify-center">
                                     <span class="text-[10.5px] font-bold text-slate-500">نسبة الغياب</span>
-                                    <span class="text-sm font-black ${rateTextColor} mt-0.5">${isFolded && rate === 0 ? 'مطوي قيده' : rate + '%'}</span>
+                                    <span class="text-sm font-black ${rateTextColor} mt-0.5">${isFolded && rate === 0 ? 'مطوي قيده' : escapeHtml(rate) + '%'}</span>
                                 </div>
                                 <div class="bg-slate-50 p-2.5 rounded-2xl border border-slate-100 flex flex-col items-center justify-center">
                                     <span class="text-[10.5px] font-bold text-slate-500">المتبقي للحرمان</span>
