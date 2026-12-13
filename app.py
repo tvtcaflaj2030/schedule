@@ -266,11 +266,48 @@ def extract_row_course_status(row):
                 return val
     return ""
 
+def is_reenrolled_course_text(status_str):
+    if not status_str:
+        return False
+    reenroll_keywords = ["معاد قيده", "تعديل الحرمان", "اعادة قيد", "إعادة قيد"]
+    return any(k in status_str for k in reenroll_keywords)
+
 def is_folded_or_deprived_text(status_str):
     if not status_str:
         return False
+    # استبعاد حالة المقرر المعاد قيده لتعديل الحرمان حتى لا يُعامل كطي قيد أو حرمان
+    if is_reenrolled_course_text(status_str):
+        return False
     keywords = ["مطوي", "طي قيد", "قيده", "محروم", "حرمان", "منقطع", "انقطاع", "إنقطاع", "مفصول"]
     return any(k in status_str for k in keywords)
+
+def calculate_remaining_hours(row, rate, hours):
+    """حساب الساعات المتبقية قبل بلوغ سقف الحرمان (20%)"""
+    if rate >= 20.0:
+        return 0
+    total_hours = 0.0
+    for col in ['إجمالي ساعات المقرر', 'ساعات المقرر', 'مجموع الساعات', 'الساعات الكلية', 'ساعات الاتصال']:
+        if col in row and pd.notna(row[col]):
+            try:
+                val = float(row[col])
+                if val > 0:
+                    total_hours = val
+                    break
+            except (ValueError, TypeError):
+                pass
+
+    # استنتاج إجمالي ساعات المقرر من ساعات الغياب ونسبة الغياب إذا لم يتوفر عمود صريح
+    if total_hours <= 0 and rate > 0 and hours > 0:
+        total_hours = round((hours * 100.0) / rate)
+
+    if total_hours > 0:
+        max_allowed = total_hours * 0.20
+        rem = max_allowed - hours
+        if rem <= 0:
+            return 0
+        rem_rounded = round(rem, 1)
+        return int(rem_rounded) if rem_rounded.is_integer() else rem_rounded
+    return None
 
 # --- 5. إدارة قاعدة البيانات والترقية التلقائية للأعمدة ---
 def get_db_connection():
@@ -540,7 +577,11 @@ def search_absence():
         except (ValueError, TypeError):
             hours = 0.0
 
-        if is_folded_or_deprived_text(course_status_raw):
+        is_folded = is_folded_or_deprived_text(course_status_raw)
+        is_reenrolled = is_reenrolled_course_text(course_status_raw)
+        rem_hours = 0 if is_folded else calculate_remaining_hours(row, rate, hours)
+
+        if is_folded:
             if "مطوي" in course_status_raw or "قيده" in course_status_raw or "انقطاع" in course_status_raw or "إنقطاع" in course_status_raw:
                 status_text = f"تم طي قيد المتدرب من المعهد ({course_status_raw})"
             else:
@@ -558,7 +599,7 @@ def search_absence():
             status_text = "إنذار أول"
             status_color = "warning-low"
         else:
-            status_text = "مستمر (وضع آمن)"
+            status_text = "مقرر معاد قيده" if is_reenrolled else "مستمر (وضع آمن)"
             status_color = "safe"
 
         if rate > max_rate:
@@ -569,6 +610,7 @@ def search_absence():
             "section_no": str(section_no),
             "absence_rate": round(rate, 2),
             "absence_hours": round(hours, 1),
+            "remaining_hours": rem_hours,
             "status_text": status_text,
             "status_color": status_color,
             "course_status": course_status_raw
@@ -886,6 +928,7 @@ def api_absence_records_query():
     filtered['hours'] = pd.to_numeric(filtered[hours_col], errors='coerce').fillna(0.0)
     filtered['status_raw'] = filtered.apply(extract_row_course_status, axis=1)
     filtered['is_folded_or_deprived'] = filtered['status_raw'].apply(is_folded_or_deprived_text)
+    filtered['is_reenrolled'] = filtered['status_raw'].apply(is_reenrolled_course_text)
 
     dept_filter = request.args.get("department", "ALL")
     program_filter = request.args.get("program", "ALL")
@@ -952,6 +995,7 @@ def api_absence_records_query():
     for _, row in filtered.iterrows():
         rate = float(row['rate'])
         course_status_raw = row['status_raw']
+        reenroll_tag = " [معاد قيده]" if row['is_reenrolled'] else ""
 
         if row['is_folded_or_deprived']:
             if "مطوي" in course_status_raw or "قيده" in course_status_raw or "انقطاع" in course_status_raw or "إنقطاع" in course_status_raw:
@@ -960,16 +1004,16 @@ def api_absence_records_query():
                 st_text = f"محروم ({course_status_raw})"
             st_badge = "danger"
         elif rate >= 20.0:
-            st_text = "محروم (20%+)"
+            st_text = f"محروم (20%+){reenroll_tag}"
             st_badge = "danger"
         elif rate >= 15.0:
-            st_text = "إنذار ثانٍ (15-20%)"
+            st_text = f"إنذار ثانٍ (15-20%){reenroll_tag}"
             st_badge = "warn2"
         elif rate >= 10.0:
-            st_text = "إنذار أول (10-15%)"
+            st_text = f"إنذار أول (10-15%){reenroll_tag}"
             st_badge = "warn1"
         else:
-            st_text = "مستمر طبيعي"
+            st_text = "مقرر معاد قيده" if row['is_reenrolled'] else "مستمر طبيعي"
             st_badge = "safe"
 
         records.append({
