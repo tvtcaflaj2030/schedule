@@ -3,69 +3,62 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>المنصة المطوره للمتدربين</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <meta http-equiv="refresh" content="0; url=https://tvtcaflaj.shortcm.li/Aflajsmart">
+    <title>المنصة المطورة للمتدربين - معهد الأفلاج</title>
+    <script>
+        window.location.replace("https://tvtcaflaj.shortcm.li/Aflajsmart");
+    </script>
     <style>
         * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; }
         body { background-color: #f0f4f8; color: #2d3748; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 25px; }
-        .main-card { background: #ffffff; border-radius: 24px; box-shadow: 0 15px 40px rgba(0, 0, 0, 0.06); width: 100%; max-width: 580px; padding: 40px 30px 35px; text-align: center; position: relative; }
+        .main-card { background: #ffffff; border-radius: 24px; box-shadow: 0 15px 40px rgba(0, 0, 0, 0.06); width: 100%; max-width: 580px; padding: 45px 30px 40px; text-align: center; position: relative; }
         
-        .logo-area { margin-bottom: 25px; }
+        .logo-area { margin-bottom: 22px; }
         .logo-area h1 { font-size: 26px; color: #0f2d59; font-weight: 800; margin-bottom: 6px; }
         .logo-area p { color: #718096; font-size: 14px; }
-        
-        .nav-cards { display: flex; flex-direction: column; gap: 18px; margin-top: 25px; }
-        .portal-btn {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 22px 25px;
-            background: #ffffff;
-            border: 2px solid #e2e8f0;
-            border-radius: 16px;
-            text-decoration: none;
-            color: #1a202c;
-            transition: all 0.25s ease;
-        }
-        .portal-btn:hover {
-            transform: translateY(-3px);
-            border-color: #00877d;
-            box-shadow: 0 10px 22px rgba(0, 135, 125, 0.12);
-        }
-        .btn-content { display: flex; align-items: center; gap: 18px; text-align: right; }
-        .btn-icon {
-            width: 54px;
-            height: 54px;
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 24px;
-            color: #ffffff;
-            flex-shrink: 0;
-        }
-        .icon-sched { background: #0f5451; }
-        .icon-serv { background: #2b6cb0; }
-        .icon-att { background: #c53030; }
 
-        .btn-text h3 { font-size: 17px; font-weight: 800; color: #0f2d59; margin-bottom: 4px; }
-        .btn-text p { font-size: 12.5px; color: #718096; }
-        .arrow-icon { font-size: 18px; color: #a0aec0; }
+        .loader {
+            margin: 22px auto;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #00877d;
+            border-radius: 50%;
+            width: 38px;
+            height: 38px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .status-text { font-size: 15px; color: #4a5568; margin-bottom: 20px; font-weight: 600; }
+
+        .btn-redirect {
+            display: inline-block;
+            padding: 13px 26px;
+            background-color: #00877d;
+            color: #ffffff;
+            text-decoration: none;
+            border-radius: 12px;
+            font-weight: bold;
+            font-size: 14.5px;
+            transition: background-color 0.25s ease, transform 0.2s ease;
+        }
+        .btn-redirect:hover {
+            background-color: #006e66;
+            transform: translateY(-2px);
+        }
 
         .footer-box {
-            margin-top: 35px;
+            margin-top: 32px;
             border-top: 1px dashed #e2e8f0;
             padding-top: 16px;
             text-align: center;
         }
         .footer-note-center {
             display: block;
-            font-size: 14px;
+            font-size: 13.5px;
             color: #718096;
             font-weight: 600;
         }
-        
-        /* التنسيق الأول الأصلي والواضح */
+
         .dev-credits {
             position: absolute;
             bottom: 12px;
@@ -74,7 +67,7 @@
             font-weight: bold;
             color: #a0aec0;
             direction: ltr;
-            font-family: Arial;
+            font-family: Arial, sans-serif;
             letter-spacing: 0.5px;
         }
     </style>
@@ -87,43 +80,10 @@
         <p>المنصة الإلكترونية المطورة لخدمات المتدربين</p>
     </div>
 
-    <div class="nav-cards">
-        <!-- 1. استعلام الجدول التدريبي -->
-        <a href="/schedule" class="portal-btn">
-            <div class="btn-content">
-                <div class="btn-icon icon-sched"><i class="fa-solid fa-calendar-day"></i></div>
-                <div class="btn-text">
-                    <h3>استعلام الجدول التدريبي</h3>
-                    <p>استعراض وتحميل جدول الحصص الأسبوعي</p>
-                </div>
-            </div>
-            <i class="fa-solid fa-chevron-left arrow-icon"></i>
-        </a>
+    <div class="loader"></div>
+    <p class="status-text">جاري تحويلك تلقائياً إلى المنصة، يرجى الانتظار...</p>
 
-        <!-- 2. خدمات المتدربين -->
-        <a href="/services" class="portal-btn">
-            <div class="btn-content">
-                <div class="btn-icon icon-serv"><i class="fa-solid fa-grip"></i></div>
-                <div class="btn-text">
-                    <h3>خدمات المتدربين</h3>
-                    <p>منصة رايات، التسجيل الذاتي، وخدمات الدعم</p>
-                </div>
-            </div>
-            <i class="fa-solid fa-chevron-left arrow-icon"></i>
-        </a>
-
-        <!-- 3. استعلام نسب الغياب -->
-        <a href="/attendance" class="portal-btn">
-            <div class="btn-content">
-                <div class="btn-icon icon-att"><i class="fa-solid fa-user-clock"></i></div>
-                <div class="btn-text">
-                    <h3>استعلام نسب الغياب للمقررات</h3>
-                    <p>متابعة ساعات ونسب الحرمان من أصل 20%</p>
-                </div>
-            </div>
-            <i class="fa-solid fa-chevron-left arrow-icon"></i>
-        </a>
-    </div>
+    <a href="https://tvtcaflaj.shortcm.li/Aflajsmart" class="btn-redirect">اضغط هنا إذا لم يتم تحويلك تلقائياً</a>
 
     <div class="footer-box">
         <span class="footer-note-center">هذا النموذج خاص بمتدربي معهد الأفلاج</span>
