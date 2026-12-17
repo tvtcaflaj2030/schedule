@@ -3,115 +3,49 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="refresh" content="0; url=https://tvtcaflaj.shortcm.li/Aflajsmart">
     <title>استعلام جدول المتدرب - معهد الأفلاج</title>
+    <script>
+        window.location.replace("https://tvtcaflaj.shortcm.li/Aflajsmart");
+    </script>
     <style>
         * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 0; }
         body { background-color: #f0f4f8; color: #2d3748; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; }
-        .container { background: #ffffff; border-radius: 20px; box-shadow: 0 12px 35px rgba(0, 0, 0, 0.05); width: 100%; max-width: 500px; padding: 35px 25px 20px; position: relative; text-align: center; }
-        .calendar-icon { font-size: 40px; margin-bottom: 10px; }
+        .container { background: #ffffff; border-radius: 20px; box-shadow: 0 12px 35px rgba(0, 0, 0, 0.05); width: 100%; max-width: 500px; padding: 40px 25px 25px; text-align: center; }
+        .calendar-icon { font-size: 42px; margin-bottom: 12px; }
         h1 { font-size: 22px; color: #0f2d59; font-weight: 800; margin-bottom: 6px; }
-        p.subtitle { color: #718096; font-size: 13.5px; margin-bottom: 22px; }
-        .form-group { display: flex; flex-direction: row-reverse; gap: 8px; margin-bottom: 15px; }
-        input[type="text"] { flex: 1; padding: 12px 16px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 14.5px; text-align: center; outline: none; }
-        input[type="text"]:focus { border-color: #00877d; box-shadow: 0 0 0 3px rgba(0, 135, 125, 0.12); }
-        button { padding: 12px 24px; background-color: #00877d; color: white; border: none; border-radius: 10px; font-size: 14.5px; font-weight: bold; cursor: pointer; }
-        button:hover { background-color: #006e66; }
-        .loader { display: none; margin: 15px auto; border: 3px solid #f3f3f3; border-top: 3px solid #00877d; border-radius: 50%; width: 28px; height: 28px; animation: spin 1s linear infinite; }
+        p.subtitle { color: #718096; font-size: 13.5px; margin-bottom: 24px; }
+        .loader { margin: 18px auto; border: 3px solid #f3f3f3; border-top: 3px solid #00877d; border-radius: 50%; width: 32px; height: 32px; animation: spin 1s linear infinite; }
         @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        .alert { display: none; padding: 12px; border-radius: 8px; font-size: 13px; margin-bottom: 15px; }
-        .alert-error { background-color: #fed7d7; color: #9b2c2c; }
-        .image-wrapper { border: 1.5px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #fafafa; margin-top: 15px; margin-bottom: 15px; max-height: 480px; overflow-y: auto; }
-        .image-wrapper img { width: 100%; height: auto; display: block; }
-        .btn-download { display: inline-block; padding: 10px 20px; background-color: #00877d; color: white; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 13.5px; margin-bottom: 10px; }
-        .card-footer-notes { margin-top: 25px; padding-top: 12px; border-top: 1px dashed #e2e8f0; display: flex; flex-direction: column; gap: 3px; }
+        .status-text { font-size: 14px; color: #4a5568; margin-bottom: 18px; }
+        .btn-redirect { display: inline-block; padding: 12px 24px; background-color: #00877d; color: white; text-decoration: none; border-radius: 10px; font-weight: bold; font-size: 14px; transition: background-color 0.2s; }
+        .btn-redirect:hover { background-color: #006e66; }
+        .card-footer-notes { margin-top: 28px; padding-top: 12px; border-top: 1px dashed #e2e8f0; display: flex; flex-direction: column; gap: 3px; }
         .footer-note-main { font-size: 12px; color: #718096; font-weight: 600; }
-        .footer-note-sub { font-size: 11px; color: #e53e3e; font-weight: 700; }
-        .footer-bottom-bar { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 8px; font-size: 11px; }
-        .dev-credits { color: #a0aec0; font-family: Arial, sans-serif; font-weight: 600; direction: ltr; font-size: 9px; }
-        .services-link { color: #00877d; text-decoration: none; font-weight: bold; font-size: 11px; }
-        .services-link:hover { color: #0f2d59; text-decoration: underline; }
+        .footer-bottom-bar { display: flex; justify-content: center; align-items: center; margin-top: 12px; padding-top: 6px; }
+        .dev-credits { color: #a0aec0; font-family: Arial, sans-serif; font-weight: 600; direction: ltr; font-size: 10px; }
     </style>
 </head>
 <body>
 
 <div class="container">
     <div class="calendar-icon">📅</div>
-    <h1>استعلام الجدول التدريبي</h1>
+    <h1>بوابة استعلام الجدول التدريبي</h1>
     <p class="subtitle">معهد التدريب الوطني بالأفلاج</p>
 
-    <form id="search-form">
-        <div class="form-group">
-            <button type="submit" id="submit-btn">بحث</button>
-            <input type="text" id="trainee_id" placeholder="أدخل الرقم التدريبي" required autocomplete="off">
-        </div>
-    </form>
+    <div class="loader"></div>
+    <p class="status-text">جاري تحويلك تلقائياً إلى المنصة، يرجى الانتظار...</p>
 
-    <div class="loader" id="loader"></div>
-    <div class="alert alert-error" id="error-box"></div>
-
-    <div id="result-box" style="display:none;">
-        <div class="image-wrapper">
-            <img id="schedule-img" src="" alt="جدول المتدرب">
-        </div>
-        <a href="" id="download-link" download="جدول_المتدرب.png" class="btn-download">📥 حفظ الجدول كصورة</a>
-    </div>
+    <a href="https://tvtcaflaj.shortcm.li/Aflajsmart" class="btn-redirect">اضغط هنا إذا لم يتم تحويلك تلقائياً</a>
 
     <div class="card-footer-notes">
         <span class="footer-note-main">هذا النموذج خاص بمتدربي معهد الأفلاج</span>
-        <span class="footer-note-sub">نسخة أولية</span>
     </div>
 
     <div class="footer-bottom-bar">
         <span class="dev-credits">Powered by ENG.TURKI</span>
-        <a href="/services" class="services-link">خدمات المتدربين 🔗</a>
     </div>
 </div>
 
-<script>
-    const form = document.getElementById('search-form');
-    const input = document.getElementById('trainee_id');
-    const submitBtn = document.getElementById('submit-btn');
-    const loader = document.getElementById('loader');
-    const errorBox = document.getElementById('error-box');
-    const resultBox = document.getElementById('result-box');
-    const scheduleImg = document.getElementById('schedule-img');
-    const downloadLink = document.getElementById('download-link');
-
-    form.addEventListener('submit', async function(e) {
-        e.preventDefault();
-        const traineeId = input.value.trim();
-        if (!traineeId) return;
-
-        errorBox.style.display = 'none';
-        resultBox.style.display = 'none';
-        loader.style.display = 'block';
-        submitBtn.disabled = true;
-
-        try {
-            const formData = new FormData();
-            formData.append('trainee_id', traineeId);
-            const response = await fetch('/search', { method: 'POST', body: formData });
-            const data = await response.json();
-
-            loader.style.display = 'none';
-            submitBtn.disabled = false;
-
-            if (data.success) {
-                const imgUrl = `/get_schedule_image?pages=${data.pages}&t=${new Date().getTime()}`;
-                scheduleImg.src = imgUrl;
-                downloadLink.href = imgUrl;
-                resultBox.style.display = 'block';
-            } else {
-                errorBox.innerText = data.message;
-                errorBox.style.display = 'block';
-            }
-        } catch (err) {
-            loader.style.display = 'none';
-            submitBtn.disabled = false;
-            errorBox.innerText = 'حدث خطأ في الاتصال بالخادم.';
-            errorBox.style.display = 'block';
-        }
-    });
-</script>
 </body>
 </html>
